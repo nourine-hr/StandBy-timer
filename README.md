@@ -11,12 +11,12 @@ It is a single HTML file with no dependencies, so there is nothing to install or
 - StandBy-style countdown with large, easy-to-read digits on black
 - Two progress styles:
   - **Ring**: a circle around the digits that empties as time runs down
-  - **Fill**: a full-screen panel that shrinks like the iPhone StandBy timer
+  - **Fill**: a full-screen panel that starts black and fills with color as the timer runs, like the iPhone StandBy timer
 - Six color themes: yellow, red, pink, purple, blue and green
-- Presets for 5, 10, 15, 25, 45 and 60 minutes
+- Presets for 5, 10, 15, 25, 45 and 60 minutes, plus a custom time in minutes and seconds (just type it in and tap Start)
 - Start, pause, resume and reset
 - **Focus guard**: if you leave the page while the timer runs, you get a warning showing how many exits you have left. After two free exits, the next one restarts the timer.
-- Portrait and landscape layouts
+- Landscape layout. In portrait, the page asks you to turn your phone sideways
 - Keeps the screen awake while the timer runs, on browsers that support the Screen Wake Lock API (iOS 16.4 and later)
 - A beep and a flashing display when time is up
 - Remembers your style and color choice in the browser

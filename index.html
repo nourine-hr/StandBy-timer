@@ -55,9 +55,12 @@ body.fill .btns{position:fixed;left:5vw;bottom:calc(5vh + env(safe-area-inset-bo
 body.fill .btns button{background:var(--btnfill,rgba(255,149,0,.65));color:#fff}
 .sw{width:34px;height:34px;padding:0;border:3px solid transparent}
 .sw.sel{border-color:#fff}
-#cust{width:110px;background:var(--btn);color:var(--btntxt);border:0;border-radius:999px;padding:13px 16px;font-size:16px;font-family:inherit;text-align:center;-webkit-user-select:text;user-select:text}
+#rot{display:none;position:fixed;inset:0;z-index:20;background:#000;color:var(--fg);align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;line-height:1.4}
+@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+.cust{width:78px;background:var(--btn);color:var(--btntxt);border:0;border-radius:999px;padding:13px 16px;font-size:16px;font-family:inherit;text-align:center;-webkit-user-select:text;user-select:text}
 body.fill #dots{position:fixed;right:5vw;top:max(12px,env(safe-area-inset-top));z-index:3;color:#8e8e93}
 body.fill #hint{display:none}
+@media (orientation:landscape){.presets{gap:6px}.presets button{padding:8px 13px;font-size:14px}.presets .cust{width:62px;padding:8px 6px;font-size:14px}.presets .sw{width:26px;height:26px;padding:0}.btns button{padding:11px 18px}}
 </style>
 </head>
 <body>
@@ -72,6 +75,7 @@ body.fill #hint{display:none}
  <div class="row btns"><button class="main" id="go">Start</button><button id="reset">Reset</button></div>
  <div id="hint">Tip: use Guided Access (triple-click the side button) to lock the phone to this page.</div>
 </div>
+<div id="rot"><div>Turn your phone sideways<br><span style="font-size:14px;opacity:.6">The timer works in landscape only.</span></div></div>
 <div id="modal"><div id="card"><h2 id="mt"></h2><p id="mp"></p><button class="main" id="ok">Back to focus</button></div></div>
 <script>
 var fillMode=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake=null,ctx=null,leaves=0;
@@ -84,12 +88,12 @@ function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!tick&&l
  for(var i=0;i<MAXLEAVES;i++){var e=document.createElement("span");e.className="dot"+(i<leaves?" used":"");d.appendChild(e)}}
 [5,10,15,25,45,60].forEach(function(m){
  var b=document.createElement("button");b.textContent=m+" min";b.dataset.m=m;
- b.onclick=function(){mins=m;total=left=m*60;show();mark()};pr.appendChild(b)});
+ b.onclick=function(){mins=m;total=left=m*60;cm.value="";cs.value="";show();mark()};pr.appendChild(b)});
 function mark(){[].forEach.call(pr.children,function(b){b.classList.toggle("on",+b.dataset.m===mins)})}
-var ci=document.createElement("input");ci.type="number";ci.min=1;ci.max=999;ci.placeholder="Custom min";ci.inputMode="numeric";ci.id="cust";pr.appendChild(ci);
-var cb=document.createElement("button");cb.textContent="Set";pr.appendChild(cb);
-function setCustom(){var v=Math.round(parseFloat(ci.value));if(!(v>=1))return;v=Math.min(v,999);mins=v;total=left=v*60;ci.value=v;show();mark();ci.blur()}
-cb.onclick=setCustom;ci.onkeydown=function(e){if(e.key==="Enter")setCustom()};
+function mkIn(ph,mx){var i=document.createElement("input");i.type="number";i.min=0;i.max=mx;i.placeholder=ph;i.inputMode="numeric";i.className="cust";pr.appendChild(i);return i}
+var cm=mkIn("min",999),cs=mkIn("sec",59);
+function applyCustom(){if(cm.value===""&&cs.value==="")return false;var tt=Math.min((parseInt(cm.value,10)||0)*60+(parseInt(cs.value,10)||0),999*60+59);if(tt<1)return false;mins=-1;total=left=tt;show();mark();return true}
+cm.oninput=cs.oninput=applyCustom;
 var sb=document.createElement("button");sb.id="sty";pr.appendChild(sb);
 function applyStyle(){document.body.classList.toggle("fill",fillMode);sb.textContent=fillMode?"Style: Fill":"Style: Ring";show()}
 sb.onclick=function(){fillMode=!fillMode;try{localStorage.setItem("sty",fillMode?"fill":"ring")}catch(e){}applyStyle()};
@@ -115,6 +119,7 @@ go.onclick=function(){
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
  if(document.body.classList.contains("done")){document.body.classList.remove("done");left=total;leaves=0;show();dots();go.textContent="Start";return}
  if(tick){stop();left=Math.max(0,(end-Date.now())/1000);go.textContent="Resume";dots();return}
+ if(go.textContent==="Start")applyCustom();
  if(left<=0)left=total;
  end=Date.now()+left*1000;document.body.classList.add("running");go.textContent="Pause";lock();dots();
  tick=setInterval(function(){left=(end-Date.now())/1000;if(left<=0)finish();else show()},250)};
