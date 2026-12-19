@@ -72,6 +72,17 @@ body.fill .btns button{background:var(--btnfill,rgba(255,149,0,.65));color:#fff}
 .cust{width:78px;background:var(--btn);color:var(--btntxt);border:0;border-radius:999px;padding:13px 16px;font-size:16px;font-family:inherit;text-align:center;-webkit-user-select:text;user-select:text}
 body.fill #dots{position:fixed;right:5vw;top:max(12px,env(safe-area-inset-top));z-index:3;color:#8e8e93}
 body.fill #hint{display:none}
+#cwrap{display:none;align-items:center;gap:6px}#cwrap span{color:var(--btntxt)}
+.presets.co .pc{display:none}.presets.co #cwrap{display:flex}
+#gear{font-size:20px;line-height:1}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#sheet.show{display:flex}
+#scard{background:#1c1c1e;color:#f2f2f7;border-radius:22px;padding:18px 22px;width:min(420px,100%);max-height:100%;overflow:auto}
+#scard h2{margin:0 0 6px;font-size:18px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.seg{display:flex;gap:8px;align-items:center}.seg button{padding:8px 16px;font-size:14px}.seg .sw{padding:0}
+.note{margin:2px 0 12px;font-size:12px;line-height:1.4;color:#8e8e93}
+#scard .main{width:100%}
 @media (orientation:landscape){.presets{gap:6px}.presets button{padding:8px 13px;font-size:14px}.presets .cust{width:62px;padding:8px 6px;font-size:14px}.presets .sw{width:26px;height:26px;padding:0}.btns button{padding:11px 18px}}
 </style>
 </head>
@@ -88,34 +99,53 @@ body.fill #hint{display:none}
  <div id="hint">Tip: use Guided Access (triple-click the side button) to lock the phone to this page.</div>
 </div>
 <div id="rot"><div>Turn your phone sideways<br><span style="font-size:14px;opacity:.6">The timer works in landscape only.</span></div></div>
+<div id="sheet"><div id="scard">
+ <h2>Settings</h2>
+ <div class="srow"><span>Style</span><div class="seg"><button id="sFill">Fill</button><button id="sRing">Ring</button></div></div>
+ <div class="srow"><span>Color</span><div class="seg" id="swrap"></div></div>
+ <div class="srow"><span>Focus guard</span><div class="seg"><button id="gbtn">Off</button></div></div>
+ <p class="note">Focus guard warns you when you leave this page. After 2 exits, the timer restarts.</p>
+ <button class="main" id="sdone">Done</button>
+</div></div>
 <div id="modal"><div id="card"><h2 id="mt"></h2><p id="mp"></p><button class="main" id="ok">Back to focus</button></div></div>
 <script>
-var fillMode=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake=null,ctx=null,leaves=0;
+var fillMode=true,guardOn=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake=null,ctx=null,leaves=0;
 var t=document.getElementById("time"),go=document.getElementById("go"),pr=document.getElementById("presets"),bar=document.getElementById("bar");
 var C=282.74;
 function fmt(s){var m=Math.floor(s/60),x=s%60;return (fillMode?String(m):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
 function show(){t.textContent=fmt(Math.max(0,Math.ceil(left)));var f=Math.max(0,Math.min(1,left/total));bar.style.strokeDashoffset=C*(1-f);document.getElementById("panel").style.width=((1-f)*100)+"%"}
-function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!tick&&leaves===0)return;
+function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!guardOn||(!tick&&leaves===0))return;
  var l=document.createElement("span");l.textContent="Exits left ";d.appendChild(l);
  for(var i=0;i<MAXLEAVES;i++){var e=document.createElement("span");e.className="dot"+(i<leaves?" used":"");d.appendChild(e)}}
-[5,10,15,25,45,60].forEach(function(m){
- var b=document.createElement("button");b.textContent=m+" min";b.dataset.m=m;
+[5,10,25,45].forEach(function(m){
+ var b=document.createElement("button");b.className="pc";b.textContent=m+" min";b.dataset.m=m;
  b.onclick=function(){mins=m;total=left=m*60;cm.value="";cs.value="";show();mark()};pr.appendChild(b)});
-function mark(){[].forEach.call(pr.children,function(b){b.classList.toggle("on",+b.dataset.m===mins)})}
-function mkIn(ph,mx){var i=document.createElement("input");i.type="number";i.min=0;i.max=mx;i.placeholder=ph;i.inputMode="numeric";i.className="cust";pr.appendChild(i);return i}
-var cm=mkIn("min",999),cs=mkIn("sec",59);
+function mark(){[].forEach.call(pr.children,function(b){b.classList.toggle("on",+b.dataset.m===mins)});cbtn.classList.toggle("on",mins===-1)}
+var cbtn=document.createElement("button");cbtn.className="pc";cbtn.textContent="Custom";pr.appendChild(cbtn);
+var cwrap=document.createElement("span");cwrap.id="cwrap";pr.appendChild(cwrap);
+function mkIn(ph,mx){var i=document.createElement("input");i.type="number";i.min=0;i.max=mx;i.placeholder=ph;i.inputMode="numeric";i.className="cust";cwrap.appendChild(i);return i}
+var cm=mkIn("min",999),sep=document.createElement("span");sep.textContent=":";cwrap.appendChild(sep);var cs=mkIn("sec",59);
+var cx=document.createElement("button");cx.textContent="✕";cx.setAttribute("aria-label","Back to presets");cwrap.appendChild(cx);
+var gear=document.createElement("button");gear.id="gear";gear.setAttribute("aria-label","Settings");gear.textContent="⚙︎";pr.appendChild(gear);
+cbtn.onclick=function(){pr.classList.add("co");cm.focus()};
+cx.onclick=function(){pr.classList.remove("co");cm.value="";cs.value="";mins=25;total=left=1500;show();mark()};
 function applyCustom(){if(cm.value===""&&cs.value==="")return false;var tt=Math.min((parseInt(cm.value,10)||0)*60+(parseInt(cs.value,10)||0),999*60+59);if(tt<1)return false;mins=-1;total=left=tt;show();mark();return true}
 cm.oninput=cs.oninput=applyCustom;
-var sb=document.createElement("button");sb.id="sty";pr.appendChild(sb);
-function applyStyle(){document.body.classList.toggle("fill",fillMode);sb.textContent=fillMode?"Style: Fill":"Style: Ring";show()}
-sb.onclick=function(){fillMode=!fillMode;try{localStorage.setItem("sty",fillMode?"fill":"ring")}catch(e){}applyStyle()};
-try{fillMode=localStorage.getItem("sty")==="fill"}catch(e){}
-mark();applyStyle();
+var sFill=document.getElementById("sFill"),sRing=document.getElementById("sRing"),gbtn=document.getElementById("gbtn"),sheet=document.getElementById("sheet");
+function applyStyle(){document.body.classList.toggle("fill",fillMode);sFill.classList.toggle("on",fillMode);sRing.classList.toggle("on",!fillMode);show()}
+function setStyle(v){fillMode=v;try{localStorage.setItem("sty",v?"fill":"ring")}catch(e){}applyStyle()}
+sFill.onclick=function(){setStyle(true)};sRing.onclick=function(){setStyle(false)};
+function applyGuard(){gbtn.textContent=guardOn?"On":"Off";gbtn.classList.toggle("on",guardOn);dots()}
+gbtn.onclick=function(){guardOn=!guardOn;leaves=0;try{localStorage.setItem("guard",guardOn?"1":"0")}catch(e){}applyGuard()};
+try{fillMode=localStorage.getItem("sty")!=="ring";guardOn=localStorage.getItem("guard")==="1"}catch(e){}
+gear.onclick=function(){sheet.classList.add("show")};
+document.getElementById("sdone").onclick=function(){sheet.classList.remove("show")};
+mark();applyStyle();applyGuard();
 var COLORS={yellow:["#ff9f0a","#4a3208","#f5c542","rgba(255,149,0,.65)"],red:["#ff453a","#4a1512","#ff453a","rgba(170,20,20,.7)"],pink:["#ff6b9d","#4d1a2e","#ff6b9d","rgba(210,40,100,.7)"],purple:["#bf5af2","#3a1a4d","#bf5af2","rgba(110,40,170,.7)"],blue:["#0a84ff","#0a2a4d","#0a84ff","rgba(10,50,190,.7)"],green:["#30d158","#0f3d1a","#30d158","rgba(15,120,50,.7)"]};
 var cur="yellow",sws={};try{cur=localStorage.getItem("col")||"yellow"}catch(e){}
 if(!COLORS[cur])cur="yellow";
 function setColor(n){cur=n;var c=COLORS[n],s=document.documentElement.style;s.setProperty("--fg",c[0]);s.setProperty("--dim",c[1]);s.setProperty("--panel",c[2]);s.setProperty("--btnfill",c[3]);for(var k in sws)sws[k].classList.toggle("sel",k===n);try{localStorage.setItem("col",n)}catch(e){}}
-Object.keys(COLORS).forEach(function(n){var b=document.createElement("button");b.className="sw";b.style.background=COLORS[n][2];b.setAttribute("aria-label",n);b.onclick=function(){setColor(n)};sws[n]=b;pr.appendChild(b)});
+Object.keys(COLORS).forEach(function(n){var b=document.createElement("button");b.className="sw";b.style.background=COLORS[n][2];b.setAttribute("aria-label",n);b.onclick=function(){setColor(n)};sws[n]=b;document.getElementById("swrap").appendChild(b)});
 setColor(cur);
 async function lock(){try{if(navigator.wakeLock){wake=await navigator.wakeLock.request("screen")}}catch(e){}}
 function unlock(){try{if(wake){wake.release();wake=null}}catch(e){}}
@@ -142,6 +172,7 @@ document.addEventListener("visibilitychange",function(){
  if(!tick||!hiddenAt)return;
  hiddenAt=0;left=(end-Date.now())/1000;
  if(left<=0){finish();return}
+ if(!guardOn){lock();show();return}
  leaves++;
  if(leaves>MAXLEAVES){
   stop();left=total;leaves=0;show();dots();
