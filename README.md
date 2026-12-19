@@ -18,7 +18,8 @@ It is a single HTML file with no dependencies, so there is nothing to install or
 - **Focus mode** (optional, off by default): turn it on in Settings. If you leave the page while the timer runs, you get a warning showing how many exits you have left. After two free exits, the next one restarts the timer.
 - Landscape layout. In portrait, the page asks you to turn your phone sideways
 - Keeps the screen awake while the timer runs, on browsers that support the Screen Wake Lock API (iOS 16.4 and later)
-- A beep and a flashing display when time is up
+- **Pomodoro mode** in Settings: choose work minutes, break minutes and the number of rounds. It switches between work and break on its own
+- A loud alarm and a flashing display when time is up. It follows your phone's silent switch
 - Remembers your style and color choice in the browser
 - Can be added to the Home Screen
  
