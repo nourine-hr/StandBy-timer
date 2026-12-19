@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus StandBy Timer</title>
+<meta name="claude:search" content="A full-screen StandBy-style countdown timer for phones with a depleting progress ring, big glowing digits on black, preset minutes, and a focus guard that warns when you leave the page and restarts the timer after too many exits. Portrait and landscape layouts. Similar to the iPhone StandBy timer or a focus timer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#000;--fg:#ff9f0a;--dim:#4a3208;--btn:#1c1c1e;--btntxt:#f2f2f7;--warn:#ff453a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#ff9f0a;--dim:#4a3208;--btn:#1c1c1e;--btntxt:#f2f2f7}}
+:root[data-theme="dark"]{--bg:#000;--fg:#ff9f0a;--dim:#4a3208;--btn:#1c1c1e;--btntxt:#f2f2f7}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"SF Pro Rounded",system-ui,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:12px}
+#ringwrap{position:relative;width:min(78vw,52vh);aspect-ratio:1}
+svg{width:100%;height:100%;transform:rotate(-90deg)}
+circle{fill:none;stroke-width:5;stroke-linecap:round}
+#track{stroke:var(--dim)}
+#bar{stroke:var(--fg);stroke-dasharray:282.74;stroke-dashoffset:0;transition:stroke-dashoffset .25s linear}
+#time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(19vw,13vh);font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#side{display:flex;flex-direction:column;align-items:center;gap:3vmin}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{background:var(--btn);color:var(--btntxt);border:0;border-radius:999px;padding:13px 20px;font-size:16px;font-family:inherit;cursor:pointer}
+button.on{background:var(--fg);color:#000}
+button.main{background:var(--fg);color:#000;font-weight:600;min-width:120px}
+#dots{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:13px;letter-spacing:.1em;text-transform:uppercase;min-height:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--fg)}.dot.used{background:var(--dim)}
+body.running .presets{display:none}
+body.done #time{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+#hint{color:var(--dim);font-size:13px;max-width:34ch;line-height:1.4;text-align:center}
+body.running #hint{display:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:24px}
+#modal.show{display:flex}
+#card{background:#1c1c1e;color:#f2f2f7;border-radius:22px;padding:24px;max-width:320px;text-align:center}
+#card h2{margin:0 0 8px;font-size:20px}#card p{margin:0 0 18px;line-height:1.45;color:#c7c7cc}
+#card.bad h2{color:var(--warn)}
+@media (orientation:landscape){
+ body{flex-direction:row;gap:6vw}
+ #ringwrap{width:min(88vh,42vw)}
+ #time{font-size:min(10vw,17vh)}
+ #side{align-items:flex-start;max-width:46vw}
+ .row{justify-content:flex-start}
+ #hint{text-align:left}
+}
+#panel,#lab{display:none}
+body.fill #ringwrap{position:fixed;inset:0;width:auto;aspect-ratio:auto;background:#000}
+body.fill svg{display:none}
+body.fill #panel{display:block;position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--panel,#f5c542);transition:width .25s linear}
+body.fill #lab{display:block;position:fixed;right:6vw;bottom:calc(5vh + min(26vw,40vh));color:#8e8e93;font-weight:700;font-size:clamp(18px,5vmin,34px);letter-spacing:.04em;text-transform:uppercase;z-index:2}
+body.fill #time{inset:auto 6vw 4vh auto;display:block;color:#fff;font-weight:600;font-size:min(26vw,40vh);line-height:1;letter-spacing:-.03em;text-shadow:0 0 24px rgba(0,0,0,.3);z-index:2}
+body.fill .presets{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:3}
+body.fill .btns{position:fixed;left:5vw;bottom:calc(5vh + env(safe-area-inset-bottom,0px));z-index:3}
+body.fill .btns button{background:var(--btnfill,rgba(255,149,0,.65));color:#fff}
+.sw{width:34px;height:34px;padding:0;border:3px solid transparent}
+.sw.sel{border-color:#fff}
+body.fill #dots{position:fixed;right:5vw;top:max(12px,env(safe-area-inset-top));z-index:3;color:#8e8e93}
+body.fill #hint{display:none}
+</style>
+</head>
+<body>
+<div id="ringwrap">
+ <svg viewBox="0 0 100 100"><circle id="track" cx="50" cy="50" r="45"/><circle id="bar" cx="50" cy="50" r="45"/></svg>
+ <div id="panel"></div><div id="lab">Timer</div>
+ <div id="time">25:00</div>
+</div>
+<div id="side">
+ <div id="dots"></div>
+ <div class="row presets" id="presets"></div>
+ <div class="row btns"><button class="main" id="go">Start</button><button id="reset">Reset</button></div>
+ <div id="hint">Tip: use Guided Access (triple-click the side button) to lock the phone to this page.</div>
+</div>
+<div id="modal"><div id="card"><h2 id="mt"></h2><p id="mp"></p><button class="main" id="ok">Back to focus</button></div></div>
+<script>
+var fillMode=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake=null,ctx=null,leaves=0;
+var t=document.getElementById("time"),go=document.getElementById("go"),pr=document.getElementById("presets"),bar=document.getElementById("bar");
+var C=282.74;
+function fmt(s){var m=Math.floor(s/60),x=s%60;return (fillMode?String(m):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
+function show(){t.textContent=fmt(Math.max(0,Math.ceil(left)));var f=Math.max(0,Math.min(1,left/total));bar.style.strokeDashoffset=C*(1-f);document.getElementById("panel").style.width=(f*100)+"%"}
+function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!tick&&leaves===0)return;
+ var l=document.createElement("span");l.textContent="Exits left ";d.appendChild(l);
+ for(var i=0;i<MAXLEAVES;i++){var e=document.createElement("span");e.className="dot"+(i<leaves?" used":"");d.appendChild(e)}}
+[5,10,15,25,45,60].forEach(function(m){
+ var b=document.createElement("button");b.textContent=m+" min";b.dataset.m=m;
+ b.onclick=function(){mins=m;total=left=m*60;show();mark()};pr.appendChild(b)});
+function mark(){[].forEach.call(pr.children,function(b){b.classList.toggle("on",+b.dataset.m===mins)})}
+var sb=document.createElement("button");sb.id="sty";pr.appendChild(sb);
+function applyStyle(){document.body.classList.toggle("fill",fillMode);sb.textContent=fillMode?"Style: Fill":"Style: Ring";show()}
+sb.onclick=function(){fillMode=!fillMode;try{localStorage.setItem("sty",fillMode?"fill":"ring")}catch(e){}applyStyle()};
+try{fillMode=localStorage.getItem("sty")==="fill"}catch(e){}
+mark();applyStyle();
+var COLORS={yellow:["#ff9f0a","#4a3208","#f5c542","rgba(255,149,0,.65)"],red:["#ff453a","#4a1512","#ff453a","rgba(170,20,20,.7)"],pink:["#ff6b9d","#4d1a2e","#ff6b9d","rgba(210,40,100,.7)"],purple:["#bf5af2","#3a1a4d","#bf5af2","rgba(110,40,170,.7)"],blue:["#0a84ff","#0a2a4d","#0a84ff","rgba(10,50,190,.7)"],green:["#30d158","#0f3d1a","#30d158","rgba(15,120,50,.7)"]};
+var cur="yellow",sws={};try{cur=localStorage.getItem("col")||"yellow"}catch(e){}
+if(!COLORS[cur])cur="yellow";
+function setColor(n){cur=n;var c=COLORS[n],s=document.documentElement.style;s.setProperty("--fg",c[0]);s.setProperty("--dim",c[1]);s.setProperty("--panel",c[2]);s.setProperty("--btnfill",c[3]);for(var k in sws)sws[k].classList.toggle("sel",k===n);try{localStorage.setItem("col",n)}catch(e){}}
+Object.keys(COLORS).forEach(function(n){var b=document.createElement("button");b.className="sw";b.style.background=COLORS[n][2];b.setAttribute("aria-label",n);b.onclick=function(){setColor(n)};sws[n]=b;pr.appendChild(b)});
+setColor(cur);
+async function lock(){try{if(navigator.wakeLock){wake=await navigator.wakeLock.request("screen")}}catch(e){}}
+function unlock(){try{if(wake){wake.release();wake=null}}catch(e){}}
+function beep(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+ for(var i=0;i<4;i++){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+ var s=ctx.currentTime+i*.4;g.gain.setValueAtTime(.3,s);g.gain.exponentialRampToValueAtTime(.001,s+.3);o.start(s);o.stop(s+.3)}}catch(e){}}
+function stop(){clearInterval(tick);tick=null;document.body.classList.remove("running");go.textContent="Start";unlock()}
+function finish(){stop();left=0;show();leaves=0;dots();document.body.classList.add("done");go.textContent="Done";beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function alertBox(title,msg,bad){document.getElementById("mt").textContent=title;document.getElementById("mp").textContent=msg;
+ document.getElementById("card").className=bad?"bad":"";document.getElementById("modal").classList.add("show")}
+document.getElementById("ok").onclick=function(){document.getElementById("modal").classList.remove("show")};
+go.onclick=function(){
+ try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
+ if(document.body.classList.contains("done")){document.body.classList.remove("done");left=total;leaves=0;show();dots();go.textContent="Start";return}
+ if(tick){stop();left=Math.max(0,(end-Date.now())/1000);go.textContent="Resume";dots();return}
+ if(left<=0)left=total;
+ end=Date.now()+left*1000;document.body.classList.add("running");go.textContent="Pause";lock();dots();
+ tick=setInterval(function(){left=(end-Date.now())/1000;if(left<=0)finish();else show()},250)};
+document.getElementById("reset").onclick=function(){stop();document.body.classList.remove("done");left=total;leaves=0;show();dots();go.textContent="Start"};
+var hiddenAt=0;
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden){if(tick)hiddenAt=Date.now();return}
+ if(!tick||!hiddenAt)return;
+ hiddenAt=0;left=(end-Date.now())/1000;
+ if(left<=0){finish();return}
+ leaves++;
+ if(leaves>MAXLEAVES){
+  stop();left=total;leaves=0;show();dots();
+  alertBox("Timer restarted","You left the timer too many times. Start again when you are ready.",true);
+ }else{
+  lock();show();dots();
+  var r=MAXLEAVES-leaves;
+  alertBox("You left the timer","Stay on this screen. You have "+r+(r===1?" exit":" exits")+" left before the timer restarts.",false);
+ }
+});
+</script>
+</body>
+</html>
