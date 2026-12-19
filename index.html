@@ -83,6 +83,10 @@ body.fill #hint{display:none}
 .seg{display:flex;gap:8px;align-items:center}.seg button{padding:8px 16px;font-size:14px}.seg .sw{padding:0}
 .note{margin:2px 0 12px;font-size:12px;line-height:1.4;color:#8e8e93}
 #scard .main{width:100%}
+#tip{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:4;display:none;align-items:flex-start;gap:4px;width:210px;background:var(--dim);color:var(--fg);border:1px solid var(--fg);border-radius:8px;padding:8px 6px 8px 10px;font-size:12px;line-height:1.35}
+#tip.show{display:flex}
+#tip button{background:transparent;color:var(--fg);padding:4px 9px;font-size:14px;line-height:1}
+body.hasb.fill .presets{right:auto;max-width:calc(100% - 240px)}
 @media (orientation:landscape){.presets{gap:6px}.presets button{padding:8px 13px;font-size:14px}.presets .cust{width:62px;padding:8px 6px;font-size:14px}.presets .sw{width:26px;height:26px;padding:0}.btns button{padding:11px 18px}}
 </style>
 </head>
@@ -96,15 +100,16 @@ body.fill #hint{display:none}
  <div id="dots"></div>
  <div class="row presets" id="presets"></div>
  <div class="row btns"><button class="main" id="go">Start</button><button id="reset">Reset</button></div>
- <div id="hint">Tip: use Guided Access (triple-click the side button) to lock the phone to this page.</div>
+ <div id="hint">iPhone users tip: use Guided Access (triple-click the side button) to lock the phone to this page.</div>
 </div>
 <div id="rot"><div>Turn your phone sideways<br><span style="font-size:14px;opacity:.6">The timer works in landscape only.</span></div></div>
+<div id="tip"><span>Tip : Turn on focus mode in Settings to stay off your phone. After 2 exits, the timer restarts.</span><button id="tipx" aria-label="Dismiss">✕</button></div>
 <div id="sheet"><div id="scard">
  <h2>Settings</h2>
  <div class="srow"><span>Style</span><div class="seg"><button id="sFill">Fill</button><button id="sRing">Ring</button></div></div>
  <div class="srow"><span>Color</span><div class="seg" id="swrap"></div></div>
- <div class="srow"><span>Focus guard</span><div class="seg"><button id="gbtn">Off</button></div></div>
- <p class="note">Focus guard warns you when you leave this page. After 2 exits, the timer restarts.</p>
+ <div class="srow"><span>Focus mode</span><div class="seg"><button id="gbtn">Off</button></div></div>
+ <p class="note">Focus mode warns you when you leave this page. After 2 exits, the timer restarts.</p>
  <button class="main" id="sdone">Done</button>
 </div></div>
 <div id="modal"><div id="card"><h2 id="mt"></h2><p id="mp"></p><button class="main" id="ok">Back to focus</button></div></div>
@@ -112,9 +117,12 @@ body.fill #hint{display:none}
 var fillMode=true,guardOn=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake=null,ctx=null,leaves=0;
 var t=document.getElementById("time"),go=document.getElementById("go"),pr=document.getElementById("presets"),bar=document.getElementById("bar");
 var C=282.74;
+var tip=document.getElementById("tip"),tipX=false;try{tipX=localStorage.getItem("tipx")==="1"}catch(e){}
+function applyTip(){var s=!guardOn&&!tipX&&!document.body.classList.contains("running");tip.classList.toggle("show",s);document.body.classList.toggle("hasb",s)}
+document.getElementById("tipx").onclick=function(){tipX=true;try{localStorage.setItem("tipx","1")}catch(e){}applyTip()};
 function fmt(s){var m=Math.floor(s/60),x=s%60;return (fillMode?String(m):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
 function show(){t.textContent=fmt(Math.max(0,Math.ceil(left)));var f=Math.max(0,Math.min(1,left/total));bar.style.strokeDashoffset=C*(1-f);document.getElementById("panel").style.width=((1-f)*100)+"%"}
-function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!guardOn||(!tick&&leaves===0))return;
+function dots(){applyTip();var d=document.getElementById("dots");d.innerHTML="";if(!guardOn||(!tick&&leaves===0))return;
  var l=document.createElement("span");l.textContent="Exits left ";d.appendChild(l);
  for(var i=0;i<MAXLEAVES;i++){var e=document.createElement("span");e.className="dot"+(i<leaves?" used":"");d.appendChild(e)}}
 [5,10,25,45].forEach(function(m){
