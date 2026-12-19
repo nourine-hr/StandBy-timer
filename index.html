@@ -55,6 +55,7 @@ body.fill .btns{position:fixed;left:5vw;bottom:calc(5vh + env(safe-area-inset-bo
 body.fill .btns button{background:var(--btnfill,rgba(255,149,0,.65));color:#fff}
 .sw{width:34px;height:34px;padding:0;border:3px solid transparent}
 .sw.sel{border-color:#fff}
+#cust{width:110px;background:var(--btn);color:var(--btntxt);border:0;border-radius:999px;padding:13px 16px;font-size:16px;font-family:inherit;text-align:center;-webkit-user-select:text;user-select:text}
 body.fill #dots{position:fixed;right:5vw;top:max(12px,env(safe-area-inset-top));z-index:3;color:#8e8e93}
 body.fill #hint{display:none}
 </style>
@@ -77,7 +78,7 @@ var fillMode=false,MAXLEAVES=2,mins=25,total=1500,left=1500,end=0,tick=null,wake
 var t=document.getElementById("time"),go=document.getElementById("go"),pr=document.getElementById("presets"),bar=document.getElementById("bar");
 var C=282.74;
 function fmt(s){var m=Math.floor(s/60),x=s%60;return (fillMode?String(m):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
-function show(){t.textContent=fmt(Math.max(0,Math.ceil(left)));var f=Math.max(0,Math.min(1,left/total));bar.style.strokeDashoffset=C*(1-f);document.getElementById("panel").style.width=(f*100)+"%"}
+function show(){t.textContent=fmt(Math.max(0,Math.ceil(left)));var f=Math.max(0,Math.min(1,left/total));bar.style.strokeDashoffset=C*(1-f);document.getElementById("panel").style.width=((1-f)*100)+"%"}
 function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!tick&&leaves===0)return;
  var l=document.createElement("span");l.textContent="Exits left ";d.appendChild(l);
  for(var i=0;i<MAXLEAVES;i++){var e=document.createElement("span");e.className="dot"+(i<leaves?" used":"");d.appendChild(e)}}
@@ -85,6 +86,10 @@ function dots(){var d=document.getElementById("dots");d.innerHTML="";if(!tick&&l
  var b=document.createElement("button");b.textContent=m+" min";b.dataset.m=m;
  b.onclick=function(){mins=m;total=left=m*60;show();mark()};pr.appendChild(b)});
 function mark(){[].forEach.call(pr.children,function(b){b.classList.toggle("on",+b.dataset.m===mins)})}
+var ci=document.createElement("input");ci.type="number";ci.min=1;ci.max=999;ci.placeholder="Custom min";ci.inputMode="numeric";ci.id="cust";pr.appendChild(ci);
+var cb=document.createElement("button");cb.textContent="Set";pr.appendChild(cb);
+function setCustom(){var v=Math.round(parseFloat(ci.value));if(!(v>=1))return;v=Math.min(v,999);mins=v;total=left=v*60;ci.value=v;show();mark();ci.blur()}
+cb.onclick=setCustom;ci.onkeydown=function(e){if(e.key==="Enter")setCustom()};
 var sb=document.createElement("button");sb.id="sty";pr.appendChild(sb);
 function applyStyle(){document.body.classList.toggle("fill",fillMode);sb.textContent=fillMode?"Style: Fill":"Style: Ring";show()}
 sb.onclick=function(){fillMode=!fillMode;try{localStorage.setItem("sty",fillMode?"fill":"ring")}catch(e){}applyStyle()};
