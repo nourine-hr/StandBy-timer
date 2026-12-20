@@ -84,6 +84,13 @@ body.fill #hint{display:none}
 .seg{display:flex;gap:8px;align-items:center}.seg button{padding:8px 16px;font-size:14px}.seg .sw{padding:0}
 .note{margin:2px 0 12px;font-size:12px;line-height:1.4;color:#8e8e93}
 #scard .main{width:100%}
+#rmodal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#rmodal.show{display:flex}
+#rcard{position:relative;background:#1c1c1e;color:#f2f2f7;border-radius:22px;padding:20px 22px 18px;width:min(380px,100%);max-height:100%;overflow:auto;text-align:center}
+#rcard h2{margin:0 0 8px;font-size:18px;padding:0 24px}
+#rcard p{margin:0 0 12px;font-size:14px;line-height:1.45;color:#c7c7cc}
+#rcard button.main,#rcard #rpart{display:block;width:100%;margin-top:8px}
+#rx{position:absolute;top:8px;right:8px;background:transparent;color:#c7c7cc;padding:6px 10px;font-size:16px;line-height:1}
 #pset{display:none;justify-content:flex-end}#pset.show{display:flex}
 .pin{gap:10px}.pin label{display:flex;flex-direction:column;gap:3px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#8e8e93}.pin .cust{width:64px}
 #psum{display:none;color:var(--fg);font-size:14px;padding:0 6px;white-space:nowrap}
@@ -111,6 +118,7 @@ body.hasb.fill .presets{right:auto;max-width:calc(100% - 240px)}
 </div>
 <div id="rot"><div>Turn your phone sideways<br><span style="font-size:14px;opacity:.6">The timer works in landscape only.</span></div></div>
 <div id="tips"><div id="tip"><span>Turn on focus mode in Settings to stay off your phone. After 2 exits, the timer restarts.</span><button id="tipx" aria-label="Dismiss">✕</button></div><div id="tip2"><span>Try Pomodoro mode in Settings: set your work, break and rounds.</span><button id="tipx2" aria-label="Dismiss">✕</button></div></div>
+<div id="rmodal"><div id="rcard"><button id="rx" aria-label="Cancel">✕</button><h2>Reset Pomodoro?</h2><p>Resetting will restart the entire Pomodoro, not just the part you are in.</p><button class="main" id="rall">Yes, reset everything</button><button id="rpart">No, restart only this part</button></div></div>
 <div id="sheet"><div id="scard">
  <h2>Settings</h2>
  <div class="srow"><span>Style</span><div class="seg"><button id="sFill">Fill</button><button id="sRing">Ring</button></div></div>
@@ -216,7 +224,14 @@ go.onclick=function(){
  if(left<=0)left=total;
  end=Date.now()+left*1000;document.body.classList.add("running");go.textContent="Pause";lock();dots();
  tick=setInterval(function(){left=(end-Date.now())/1000;if(left<=0)finish();else show()},250)};
-document.getElementById("reset").onclick=function(){stop();pomoReset();document.body.classList.remove("done");left=total;leaves=0;show();dots();go.textContent="Start"};
+document.getElementById("reset").onclick=function(){var inner=pomo.on&&!document.body.classList.contains("done")&&(pomo.round>1||pomo.phase==="break");if(inner){askReset();return}doReset(true)};
+var rm=document.getElementById("rmodal");
+function askReset(){document.getElementById("rpart").textContent="No, restart only "+(pomo.phase==="work"?"Work "+pomo.round+"/"+pomo.rounds:"this break");rm.classList.add("show")}
+function closeAsk(){rm.classList.remove("show")}
+document.getElementById("rx").onclick=closeAsk;
+document.getElementById("rall").onclick=function(){closeAsk();doReset(true)};
+document.getElementById("rpart").onclick=function(){closeAsk();doReset(false)};
+function doReset(full){stop();if(full)pomoReset();document.body.classList.remove("done");left=total;leaves=0;show();dots();go.textContent="Start"};
 var hiddenAt=0;
 document.addEventListener("visibilitychange",function(){
  if(document.hidden){if(tick)hiddenAt=Date.now();return}
